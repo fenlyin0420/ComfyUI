@@ -1946,7 +1946,7 @@ def mixed_precision_ops(quant_config={}, compute_dtype=torch.bfloat16, full_prec
                             scale = None
 
                         # int8: per-row scale possible ConvRot, so let the layout do the gather
-                        if self.quant_format == "int8_tensorwise":
+                        if self.quant_format == "int8_tensorwise" and qdata.dtype == torch.int8:
                             x = get_layout_class(self.layout_type).dequantize_embedding(qdata, params, input)
                             return x if out_dtype is None else x.to(dtype=out_dtype)
 
