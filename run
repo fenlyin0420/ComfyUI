@@ -1,0 +1,19 @@
+#!/usr/bin/bash
+
+RAM_CAP=28G
+RAM_SWAP_CAP=4G
+
+exec systemd-run --user --scope --quiet \
+    -p MemoryMax=$RAM_CAP \
+    -p MemorySwapMax=$RAM_SWAP_CAP \
+    -p ManagedOOMMemoryPressure=kill \
+    -p ManagedOOMMemoryPressureLimit=40% \
+    uv run python main.py \
+    --async-offload 2 \
+    --vram-headroom 4 \
+    --fp16-vae \
+    --fp16-text-enc \
+    --fp16-intermediates \
+    --use-pytorch-cross-attention \
+    --reserve-vram 3 \
+    --enable-manager

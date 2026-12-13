@@ -1,4 +1,5 @@
 import comfy.options
+
 comfy.options.enable_args_parsing()
 
 from comfy.cli_args import args
@@ -7,6 +8,7 @@ from comfy.cli_args import get_console_log_level, get_file_log_outputs
 if args.list_feature_flags:
     import json
     from comfy_api.feature_flags import CLI_FEATURE_FLAG_REGISTRY
+
     print(json.dumps(CLI_FEATURE_FLAG_REGISTRY, indent=2))  # noqa: T201
     raise SystemExit(0)
 
@@ -20,11 +22,23 @@ from comfy.cli_args import enables_dynamic_vram
 from app import governance
 from app import product_tips
 from app.logger import setup_logger
+
 console_log_level = get_console_log_level(args.verbose)
 file_log_outputs = get_file_log_outputs(args.verbose)
-setup_logger(log_level=console_log_level, file_outputs=file_log_outputs, use_stdout=args.log_stdout)
+setup_logger(
+    log_level=console_log_level,
+    file_outputs=file_log_outputs,
+    use_stdout=args.log_stdout,
+)
 
-from app.database.db import dependencies_available, get_database_url, get_db_path, init_db, lock_holder_db_path, missing_dependencies
+from app.database.db import (
+    dependencies_available,
+    get_database_url,
+    get_db_path,
+    init_db,
+    lock_holder_db_path,
+    missing_dependencies,
+)
 from app.assets.event_log import error_kind
 from utils.install_util import get_missing_requirements_message
 from app.assets.lifecycle import cleanup_temp_filesystem
@@ -41,9 +55,9 @@ from comfy_api import feature_flags
 import app.agent_host
 
 if __name__ == "__main__":
-    #NOTE: These do not do anything on core ComfyUI, they are for custom nodes.
-    os.environ['HF_HUB_DISABLE_TELEMETRY'] = '1'
-    os.environ['DO_NOT_TRACK'] = '1'
+    # NOTE: These do not do anything on core ComfyUI, they are for custom nodes.
+    os.environ["HF_HUB_DISABLE_TELEMETRY"] = "1"
+    os.environ["DO_NOT_TRACK"] = "1"
 
     import cuda_malloc
 
@@ -54,13 +68,19 @@ if __name__ == "__main__":
         and os.environ.get("CUDA_VISIBLE_DEVICES") is None
     ):
         os.environ["CUDA_VISIBLE_DEVICES"] = "0"
-        logging.warning("On windows we are currently forcing single GPU mode in ComfyUI due to a Nvidia related issue, if you want to disable this use: --cuda-device all")
+        logging.warning(
+            "On windows we are currently forcing single GPU mode in ComfyUI due to a Nvidia related issue, if you want to disable this use: --cuda-device all"
+        )
 
     if args.enable_asset_hashing and args.disable_assets:
-        logging.warning("--enable-asset-hashing is ignored because the assets system is off. Start ComfyUI with --enable-assets, and without --disable-assets, to use it.")
+        logging.warning(
+            "--enable-asset-hashing is ignored because the assets system is off. Start ComfyUI with --enable-assets, and without --disable-assets, to use it."
+        )
 
     if args.disable_api_nodes:
-        logging.warning("--disable-api-nodes is deprecated and will be removed in a future version. It currently behaves like --offline. Use --offline to keep the frontend offline, or --disable-partner-nodes to only disable partner nodes.")
+        logging.warning(
+            "--disable-api-nodes is deprecated and will be removed in a future version. It currently behaves like --offline. Use --offline to keep the frontend offline, or --disable-partner-nodes to only disable partner nodes."
+        )
 
 faulthandler.enable(file=sys.stderr, all_threads=args.debug_hang)
 if __name__ == "__main__" and args.debug_hang:
@@ -79,45 +99,57 @@ if __name__ == "__main__" and args.debug_hang:
 import comfy_aimdo.control
 
 if enables_dynamic_vram():
-    simple_vram_headroom = None if args.reserve_vram is None else int(args.reserve_vram * 1024 ** 3)
-    comfy_aimdo.control.init(simple_vram_headroom=simple_vram_headroom, nvml_pressure=not args.disable_nvml_pressure)
+    simple_vram_headroom = (
+        None if args.reserve_vram is None else int(args.reserve_vram * 1024**3)
+    )
+    comfy_aimdo.control.init(
+        simple_vram_headroom=simple_vram_headroom,
+        nvml_pressure=not args.disable_nvml_pressure,
+    )
 
 if os.name == "nt":
-    os.environ['MIMALLOC_PURGE_DELAY'] = '0'
+    os.environ["MIMALLOC_PURGE_DELAY"] = "0"
 
 if __name__ == "__main__":
-    os.environ['TORCH_ROCM_AOTRITON_ENABLE_EXPERIMENTAL'] = '1'
+    os.environ["TORCH_ROCM_AOTRITON_ENABLE_EXPERIMENTAL"] = "1"
     if args.default_device is not None and args.cuda_device != "all":
         default_dev = args.default_device
         devices = list(range(32))
         devices.remove(default_dev)
         devices.insert(0, default_dev)
-        devices = ','.join(map(str, devices))
-        os.environ['CUDA_VISIBLE_DEVICES'] = str(devices)
-        os.environ['HIP_VISIBLE_DEVICES'] = str(devices)
+        devices = ",".join(map(str, devices))
+        os.environ["CUDA_VISIBLE_DEVICES"] = str(devices)
+        os.environ["HIP_VISIBLE_DEVICES"] = str(devices)
 
     if args.cuda_device == "all":
         logging.info("Set cuda devices to all")
     elif args.cuda_device is not None:
-        os.environ['CUDA_VISIBLE_DEVICES'] = str(args.cuda_device)
-        os.environ['HIP_VISIBLE_DEVICES'] = str(args.cuda_device)
+        os.environ["CUDA_VISIBLE_DEVICES"] = str(args.cuda_device)
+        os.environ["HIP_VISIBLE_DEVICES"] = str(args.cuda_device)
         os.environ["ASCEND_RT_VISIBLE_DEVICES"] = str(args.cuda_device)
         logging.info("Set cuda device to: {}".format(args.cuda_device))
 
     if args.oneapi_device_selector is not None:
-        os.environ['ONEAPI_DEVICE_SELECTOR'] = args.oneapi_device_selector
-        logging.info("Set oneapi device selector to: {}".format(args.oneapi_device_selector))
+        os.environ["ONEAPI_DEVICE_SELECTOR"] = args.oneapi_device_selector
+        logging.info(
+            "Set oneapi device selector to: {}".format(args.oneapi_device_selector)
+        )
 
     if args.deterministic:
-        if 'CUBLAS_WORKSPACE_CONFIG' not in os.environ:
-            os.environ['CUBLAS_WORKSPACE_CONFIG'] = ":4096:8"
+        if "CUBLAS_WORKSPACE_CONFIG" not in os.environ:
+            os.environ["CUBLAS_WORKSPACE_CONFIG"] = ":4096:8"
 
     if "rocm" in cuda_malloc.get_torch_version_noimport():
-        os.environ['OCL_SET_SVM_SIZE'] = '4194304'  # 4TB. Much larger than the ROCM 64GB/256GB defaults for Aimdos liberal VA use
+        os.environ["OCL_SET_SVM_SIZE"] = (
+            "4194304"  # 4TB. Much larger than the ROCM 64GB/256GB defaults for Aimdos liberal VA use
+        )
 
 
 def handle_comfyui_manager_unavailable():
-    manager_req_path = os.path.join(os.path.dirname(os.path.abspath(folder_paths.__file__)), "manager_requirements.txt")
+    manager_req_path = os.path.join(
+        os.path.dirname(os.path.abspath(folder_paths.__file__)),
+        "manager_requirements.txt",
+    )
     uv_available = shutil.which("uv") is not None
 
     pip_cmd = f"{sys.executable} -m pip install -r {manager_req_path}"
@@ -136,7 +168,9 @@ if args.enable_agent:
 
 def apply_custom_paths():
     # extra model paths
-    extra_model_paths_config_path = os.path.join(os.path.dirname(os.path.realpath(__file__)), "extra_model_paths.yaml")
+    extra_model_paths_config_path = os.path.join(
+        os.path.dirname(os.path.realpath(__file__)), "extra_model_paths.yaml"
+    )
     if os.path.isfile(extra_model_paths_config_path):
         utils.extra_config.load_extra_path_config(extra_model_paths_config_path)
 
@@ -159,12 +193,22 @@ def apply_custom_paths():
         folder_paths.set_output_directory(output_dir)
 
     # These are the default folders that checkpoints, clip and vae models will be saved to when using CheckpointSave, etc.. nodes
-    folder_paths.add_model_folder_path("checkpoints", os.path.join(folder_paths.get_output_directory(), "checkpoints"))
-    folder_paths.add_model_folder_path("clip", os.path.join(folder_paths.get_output_directory(), "clip"))
-    folder_paths.add_model_folder_path("vae", os.path.join(folder_paths.get_output_directory(), "vae"))
-    folder_paths.add_model_folder_path("diffusion_models",
-                                       os.path.join(folder_paths.get_output_directory(), "diffusion_models"))
-    folder_paths.add_model_folder_path("loras", os.path.join(folder_paths.get_output_directory(), "loras"))
+    folder_paths.add_model_folder_path(
+        "checkpoints", os.path.join(folder_paths.get_output_directory(), "checkpoints")
+    )
+    folder_paths.add_model_folder_path(
+        "clip", os.path.join(folder_paths.get_output_directory(), "clip")
+    )
+    folder_paths.add_model_folder_path(
+        "vae", os.path.join(folder_paths.get_output_directory(), "vae")
+    )
+    folder_paths.add_model_folder_path(
+        "diffusion_models",
+        os.path.join(folder_paths.get_output_directory(), "diffusion_models"),
+    )
+    folder_paths.add_model_folder_path(
+        "loras", os.path.join(folder_paths.get_output_directory(), "loras")
+    )
 
     if args.input_directory:
         input_dir = os.path.abspath(args.input_directory)
@@ -212,7 +256,11 @@ def execute_prestartup_script():
                 if comfyui_manager.should_be_disabled(module_path):
                     continue
 
-            if os.path.isfile(module_path) or module_path.endswith(".disabled") or module_path == "__pycache__":
+            if (
+                os.path.isfile(module_path)
+                or module_path.endswith(".disabled")
+                or module_path == "__pycache__"
+            ):
                 continue
 
             refusal = governance.pack_refusal(module_path)
@@ -222,12 +270,19 @@ def execute_prestartup_script():
 
             script_path = os.path.join(module_path, "prestartup_script.py")
             if os.path.exists(script_path):
-                if args.disable_all_custom_nodes and possible_module not in args.whitelist_custom_nodes:
-                    logging.info(f"Prestartup Skipping {possible_module} due to disable_all_custom_nodes and whitelist_custom_nodes")
+                if (
+                    args.disable_all_custom_nodes
+                    and possible_module not in args.whitelist_custom_nodes
+                ):
+                    logging.info(
+                        f"Prestartup Skipping {possible_module} due to disable_all_custom_nodes and whitelist_custom_nodes"
+                    )
                     continue
                 time_before = time.perf_counter()
                 success = execute_script(script_path)
-                node_prestartup_times.append((time.perf_counter() - time_before, module_path, success))
+                node_prestartup_times.append(
+                    (time.perf_counter() - time_before, module_path, success)
+                )
     if len(node_prestartup_times) > 0:
         logging.info("\nPrestartup times for custom nodes:")
         for n in sorted(node_prestartup_times):
@@ -238,6 +293,7 @@ def execute_prestartup_script():
             logging.info("{:6.1f} seconds{}: {}".format(n[0], import_message, n[1]))
         logging.info("")
 
+
 governance.initialize()
 apply_custom_paths()
 init_mime_types()
@@ -246,7 +302,9 @@ if args.enable_manager:
     if importlib.util.find_spec("comfyui_manager"):
         import comfyui_manager
 
-        if not comfyui_manager.__file__ or not comfyui_manager.__file__.endswith('__init__.py'):
+        if not comfyui_manager.__file__ or not comfyui_manager.__file__.endswith(
+            "__init__.py"
+        ):
             handle_comfyui_manager_unavailable()
     else:
         handle_comfyui_manager_unavailable()
@@ -262,15 +320,20 @@ import asyncio
 import threading
 import gc
 
-if 'torch' in sys.modules:
-    logging.warning("WARNING: Potential Error in code: Torch already imported, torch should never be imported before this point.")
+if "torch" in sys.modules:
+    logging.warning(
+        "WARNING: Potential Error in code: Torch already imported, torch should never be imported before this point."
+    )
 
 
 import comfy.utils
 
 import execution
 import server
-from app.assets.manager import AssetManager, default_asset_manager  # imports torch, so not before the check above
+from app.assets.manager import (
+    AssetManager,
+    default_asset_manager,
+)  # imports torch, so not before the check above
 from protocol import BinaryEventTypes
 import nodes
 import comfy.model_management
@@ -292,37 +355,50 @@ def dynamic_vram_supported():
 
 
 if args.enable_dynamic_vram or (enables_dynamic_vram() and dynamic_vram_supported()):
-    if (not args.enable_dynamic_vram) and (comfy.model_management.torch_version_numeric < (2, 8)):
-        logging.warning("Unsupported Pytorch detected. DynamicVRAM support requires Pytorch version 2.8 or later (2.12+ is recommended). Falling back to legacy ModelPatcher. VRAM estimates may be unreliable especially on Windows")
+    if (not args.enable_dynamic_vram) and (
+        comfy.model_management.torch_version_numeric < (2, 8)
+    ):
+        logging.warning(
+            "Unsupported Pytorch detected. DynamicVRAM support requires Pytorch version 2.8 or later (2.12+ is recommended). Falling back to legacy ModelPatcher. VRAM estimates may be unreliable especially on Windows"
+        )
     else:
         try:
-            aimdo_initialized = comfy_aimdo.control.init_devices((d.index, int(args.vram_headroom * 1024 ** 3)) for d in comfy.model_management.get_all_torch_devices())
+            aimdo_initialized = comfy_aimdo.control.init_devices(
+                (d.index, int(args.vram_headroom * 1024**3))
+                for d in comfy.model_management.get_all_torch_devices()
+            )
         except TypeError:
             # comfy-aimdo 0.4.9 protocol.
-            aimdo_initialized = comfy_aimdo.control.init_devices(d.index for d in comfy.model_management.get_all_torch_devices())
+            aimdo_initialized = comfy_aimdo.control.init_devices(
+                d.index for d in comfy.model_management.get_all_torch_devices()
+            )
 
         if aimdo_initialized:
-            if console_log_level == 'DEBUG':
+            if console_log_level == "DEBUG":
                 comfy_aimdo.control.set_log_debug()
-            elif console_log_level == 'DETAIL':
+            elif console_log_level == "DETAIL":
                 try:
                     comfy_aimdo.control.set_log_detail()
                 except AttributeError:
                     comfy_aimdo.control.set_log_info()
-            elif console_log_level == 'CRITICAL':
+            elif console_log_level == "CRITICAL":
                 comfy_aimdo.control.set_log_critical()
-            elif console_log_level == 'ERROR':
+            elif console_log_level == "ERROR":
                 comfy_aimdo.control.set_log_error()
-            elif console_log_level == 'WARNING':
+            elif console_log_level == "WARNING":
                 comfy_aimdo.control.set_log_warning()
-            else: #INFO
+            else:  # INFO
                 comfy_aimdo.control.set_log_info()
 
-            comfy.model_patcher.CoreModelPatcher = comfy.model_patcher.ModelPatcherDynamic
+            comfy.model_patcher.CoreModelPatcher = (
+                comfy.model_patcher.ModelPatcherDynamic
+            )
             comfy.memory_management.aimdo_enabled = True
             logging.info("DynamicVRAM support detected and enabled")
         else:
-            logging.warning("No working comfy-aimdo install detected. DynamicVRAM support disabled. Falling back to legacy ModelPatcher. VRAM estimates may be unreliable especially on Windows")
+            logging.warning(
+                "No working comfy-aimdo install detected. DynamicVRAM support disabled. Falling back to legacy ModelPatcher. VRAM estimates may be unreliable especially on Windows"
+            )
 
 
 def cuda_malloc_warning():
@@ -334,7 +410,9 @@ def cuda_malloc_warning():
             if b in device_name:
                 cuda_malloc_warning = True
         if cuda_malloc_warning:
-            logging.warning("\nWARNING: this card most likely does not support cuda-malloc, if you get \"CUDA error\" please run ComfyUI with: --disable-cuda-malloc\n")
+            logging.warning(
+                '\nWARNING: this card most likely does not support cuda-malloc, if you get "CUDA error" please run ComfyUI with: --disable-cuda-malloc\n'
+            )
 
 
 def prompt_worker(q, server_instance, asset_manager):
@@ -342,7 +420,9 @@ def prompt_worker(q, server_instance, asset_manager):
     cache_ram = 0
     cache_ram_inactive = 0
     if not args.cache_classic and not args.cache_none and args.cache_lru <= 0:
-        cache_ram = min(10.0, max(2.0, comfy.model_management.total_ram * 0.10 / 1024.0))
+        cache_ram = min(
+            10.0, max(2.0, comfy.model_management.total_ram * 0.10 / 1024.0)
+        )
         cache_ram_inactive = min(128.0, comfy.model_management.total_ram / 1024.0)
         if len(args.cache_ram) > 0:
             cache_ram = args.cache_ram[0]
@@ -357,7 +437,16 @@ def prompt_worker(q, server_instance, asset_manager):
     elif args.cache_none:
         cache_type = execution.CacheType.NONE
 
-    e = execution.PromptExecutor(server_instance, cache_type=cache_type, cache_args={ "lru" : args.cache_lru, "ram" : cache_ram, "ram_inactive" : cache_ram_inactive }, asset_manager=asset_manager )
+    e = execution.PromptExecutor(
+        server_instance,
+        cache_type=cache_type,
+        cache_args={
+            "lru": args.cache_lru,
+            "ram": cache_ram,
+            "ram_inactive": cache_ram_inactive,
+        },
+        asset_manager=asset_manager,
+    )
     last_gc_collect = 0
     need_gc = False
     gc_collect_interval = 10.0
@@ -367,7 +456,9 @@ def prompt_worker(q, server_instance, asset_manager):
         try:
             timeout = 1000.0
             if need_gc:
-                timeout = max(gc_collect_interval - (current_time - last_gc_collect), 0.0)
+                timeout = max(
+                    gc_collect_interval - (current_time - last_gc_collect), 0.0
+                )
 
             queue_item = q.get(timeout=timeout)
             if queue_item is not None:
@@ -389,17 +480,25 @@ def prompt_worker(q, server_instance, asset_manager):
                 need_gc = True
 
                 remove_sensitive = lambda prompt: prompt[:5] + prompt[6:]
-                q.task_done(item_id,
-                            e.history_result,
-                            status=execution.PromptQueue.ExecutionStatus(
-                                status_str='success' if e.success else 'error',
-                                completed=e.success,
-                                messages=e.status_messages), process_item=remove_sensitive)
+                q.task_done(
+                    item_id,
+                    e.history_result,
+                    status=execution.PromptQueue.ExecutionStatus(
+                        status_str="success" if e.success else "error",
+                        completed=e.success,
+                        messages=e.status_messages,
+                    ),
+                    process_item=remove_sensitive,
+                )
                 if q.get_tasks_remaining() == 0:
                     # Nothing else is queued, so let the background scan run now rather than on the next GC tick.
                     asset_manager.resume_background_scan()
                 if server_instance.client_id is not None:
-                    server_instance.send_sync("executing", {"node": None, "prompt_id": prompt_id}, server_instance.client_id)
+                    server_instance.send_sync(
+                        "executing",
+                        {"node": None, "prompt_id": prompt_id},
+                        server_instance.client_id,
+                    )
                 server_instance.workflow_metadata = {}
 
                 current_time = time.perf_counter()
@@ -407,12 +506,21 @@ def prompt_worker(q, server_instance, asset_manager):
 
                 # Log Time in a more readable way after 10 minutes
                 if execution_time > 600:
-                    execution_time = time.strftime("%H:%M:%S", time.gmtime(execution_time))
-                    logging.info(f"Prompt executed in {execution_time}", extra={'color': 'green'})
+                    execution_time = time.strftime(
+                        "%H:%M:%S", time.gmtime(execution_time)
+                    )
+                    logging.info(
+                        f"Prompt executed in {execution_time}", extra={"color": "green"}
+                    )
                 else:
-                    logging.info("Prompt executed in {:.2f} seconds".format(execution_time), extra={'color': 'green'})
+                    logging.info(
+                        "Prompt executed in {:.2f} seconds".format(execution_time),
+                        extra={"color": "green"},
+                    )
 
-                job_hint = product_tips.get_relevant_job_hint(args, os.environ, e.success, extra_data)
+                job_hint = product_tips.get_relevant_job_hint(
+                    args, os.environ, e.success, extra_data
+                )
                 if job_hint is not None:
                     logging.info(job_hint)
 
@@ -448,17 +556,21 @@ def prompt_worker(q, server_instance, asset_manager):
                 try:
                     asset_manager.resume_background_scan()
                 except Exception:
-                    logging.exception("Failed to resume background asset scanning after prompt worker failure")
+                    logging.exception(
+                        "Failed to resume background asset scanning after prompt worker failure"
+                    )
             raise
 
 
-async def run(server_instance, address='', port=8188, verbose=True, call_on_start=None):
+async def run(server_instance, address="", port=8188, verbose=True, call_on_start=None):
     addresses = []
     for addr in address.split(","):
         addresses.append((addr, port))
     await asyncio.gather(
-        server_instance.start_multi_address(addresses, call_on_start, verbose), server_instance.publish_loop()
+        server_instance.start_multi_address(addresses, call_on_start, verbose),
+        server_instance.publish_loop(),
     )
+
 
 def hijack_progress(server_instance):
     def hook(value, total, preview_image, prompt_id=None, node_id=None):
@@ -472,7 +584,12 @@ def hijack_progress(server_instance):
             prompt_id = server_instance.last_prompt_id
         if node_id is None:
             node_id = server_instance.last_node_id
-        progress = {"value": value, "max": total, "prompt_id": prompt_id, "node": node_id}
+        progress = {
+            "value": value,
+            "max": total,
+            "prompt_id": prompt_id,
+            "node": node_id,
+        }
         get_progress_state().update_progress(node_id, value, total, preview_image)
 
         server_instance.send_sync("progress", progress, server_instance.client_id)
@@ -507,7 +624,9 @@ def setup_database(asset_manager):
         asset_manager.startup()
     except Exception as e:
         failure, message = database_failure_message(e, get_database_url())
-        if failure != "unsupported_url":  # that error repeats the URL, which can carry a password
+        if (
+            failure != "unsupported_url"
+        ):  # that error repeats the URL, which can carry a password
             logging.debug("Asset database startup failed", exc_info=True)
         stop_startup(failure, message)
 
@@ -524,8 +643,10 @@ def stop_startup(kind, message):
 def database_failure_message(error, db_url):
     """The kind of failure that stopped the asset database from opening, and how to fix it."""
     if not (db_url.startswith("sqlite:///") or db_url == "sqlite://"):
-        return "unsupported_url", ("--database-url must start with sqlite:///, like sqlite:///path/to/comfyui.db, "
-                                   f"or be left out to use the default database.\n{WITHOUT_ASSETS}")
+        return "unsupported_url", (
+            "--database-url must start with sqlite:///, like sqlite:///path/to/comfyui.db, "
+            f"or be left out to use the default database.\n{WITHOUT_ASSETS}"
+        )
     location = get_db_path() if db_url.startswith("sqlite:///") else db_url
     kind = error_kind(error)
     detail = getattr(error, "orig", None) or error
@@ -535,7 +656,9 @@ def database_failure_message(error, db_url):
         fix = "Close the other ComfyUI and start this one again."
     elif kind in ("database_locked", "file_locked"):
         failure = "locked"
-        what = f"The asset database '{location}' is locked by another program ({detail})."
+        what = (
+            f"The asset database '{location}' is locked by another program ({detail})."
+        )
         fix = "Close any program that has it open, such as another ComfyUI or a database viewer, and start again."
     elif "Can't locate revision" in str(error):
         failure = "newer_revision"
@@ -548,21 +671,29 @@ def database_failure_message(error, db_url):
     elif kind in ("read_only", "unable_to_open") or isinstance(error, OSError):
         failure = "not_writable"
         what = f"ComfyUI can't create, open or write the asset database '{location}' ({detail})."
-        fix = ("Make sure its folder is a writable directory, the database path is a writable file (or doesn't exist yet), "
-               "and no other program has it open.")
+        fix = (
+            "Make sure its folder is a writable directory, the database path is a writable file (or doesn't exist yet), "
+            "and no other program has it open."
+        )
     elif kind == "database_corrupt":
         failure = "corrupt"
         what = f"The asset database '{location}' is corrupt ({detail})."
-        fix = ("Move that file aside, or delete it, and start again: ComfyUI creates a new database "
-               "and rebuilds the asset catalog by rescanning your files.")
+        fix = (
+            "Move that file aside, or delete it, and start again: ComfyUI creates a new database "
+            "and rebuilds the asset catalog by rescanning your files."
+        )
     else:
         failure = "other"
         what = f"Could not open or upgrade the asset database '{location}': {detail}"
-        fix = ("If the database is damaged, move that file aside and start again: ComfyUI creates a new "
-               "database and rebuilds the asset catalog by rescanning your files. Run with --verbose DEBUG for the full error.")
+        fix = (
+            "If the database is damaged, move that file aside and start again: ComfyUI creates a new "
+            "database and rebuilds the asset catalog by rescanning your files. Run with --verbose DEBUG for the full error."
+        )
     lines = [what, fix]
     if failure in ("in_use", "locked") and args.database_url is None:
-        lines.append("Or give this ComfyUI its own database: --database-url sqlite:///path/to/another.db")
+        lines.append(
+            "Or give this ComfyUI its own database: --database-url sqlite:///path/to/another.db"
+        )
     return failure, "\n".join(lines + [WITHOUT_ASSETS])
 
 
@@ -594,9 +725,15 @@ def start_comfyui(asyncio_loop=None):
         folder_paths.set_temp_directory(temp_dir)
 
     if not args.disable_assets and not dependencies_available():
-        missing = ", ".join(missing_dependencies()) or "run with --verbose DEBUG to see the import error"
-        stop_startup("missing_packages", f"The assets system needs packages that could not be imported: {missing}.\n"
-                                         f"{get_missing_requirements_message()}\n{WITHOUT_ASSETS}")
+        missing = (
+            ", ".join(missing_dependencies())
+            or "run with --verbose DEBUG to see the import error"
+        )
+        stop_startup(
+            "missing_packages",
+            f"The assets system needs packages that could not be imported: {missing}.\n"
+            f"{get_missing_requirements_message()}\n{WITHOUT_ASSETS}",
+        )
     asset_manager: AssetManager = default_asset_manager()
     feature_flags.set_server_feature("assets", asset_manager.enabled)
     if not asset_manager.enabled:
@@ -611,11 +748,18 @@ def start_comfyui(asyncio_loop=None):
         comfyui_manager.start()
 
     hook_breaker_ac10a0.save_functions()
-    asyncio_loop.run_until_complete(nodes.init_extra_nodes(
-        init_custom_nodes=(not args.disable_all_custom_nodes) or len(args.whitelist_custom_nodes) > 0,
-        init_api_nodes=not args.disable_partner_nodes
-    ))
-    disabled_nodes = governance.load_disabled_nodes(args.disabled_nodes_config) if args.disabled_nodes_config else set()
+    asyncio_loop.run_until_complete(
+        nodes.init_extra_nodes(
+            init_custom_nodes=(not args.disable_all_custom_nodes)
+            or len(args.whitelist_custom_nodes) > 0,
+            init_api_nodes=not args.disable_partner_nodes,
+        )
+    )
+    disabled_nodes = (
+        governance.load_disabled_nodes(args.disabled_nodes_config)
+        if args.disabled_nodes_config
+        else set()
+    )
     governance.apply_disabled_nodes(disabled_nodes)
 
     # Re-apply Comfy's cuDNN benchmark policy after custom-node imports. Benchmark
@@ -630,7 +774,11 @@ def start_comfyui(asyncio_loop=None):
     prompt_server.add_routes()
     hijack_progress(prompt_server)
 
-    threading.Thread(target=prompt_worker, daemon=True, args=(prompt_server.prompt_queue, prompt_server, asset_manager)).start()
+    threading.Thread(
+        target=prompt_worker,
+        daemon=True,
+        args=(prompt_server.prompt_queue, prompt_server, asset_manager),
+    ).start()
 
     if args.quick_test_for_ci:
         exit(0)
@@ -638,13 +786,16 @@ def start_comfyui(asyncio_loop=None):
     os.makedirs(folder_paths.get_temp_directory(), exist_ok=True)
     call_on_start = None
     if args.auto_launch:
+
         def startup_server(scheme, address, port):
             import webbrowser
-            if os.name == 'nt' and address == '0.0.0.0':
-                address = '127.0.0.1'
-            if ':' in address:
+
+            if os.name == "nt" and address == "0.0.0.0":
+                address = "127.0.0.1"
+            if ":" in address:
                 address = "[{}]".format(address)
             webbrowser.open(f"{scheme}://{address}:{port}")
+
         call_on_start = startup_server
 
     if args.enable_agent:
@@ -654,11 +805,18 @@ def start_comfyui(asyncio_loop=None):
             if open_browser is not None:
                 open_browser(scheme, address, port)
             app.agent_host.start(prompt_server, scheme, address, port)
+
         call_on_start = start_agent
 
     async def start_all():
         await prompt_server.setup()
-        await run(prompt_server, address=args.listen, port=args.port, verbose=not args.dont_print_server, call_on_start=call_on_start)
+        await run(
+            prompt_server,
+            address=args.listen,
+            port=args.port,
+            verbose=not args.dont_print_server,
+            call_on_start=call_on_start,
+        )
 
     # Returning these so that other code can integrate with the ComfyUI loop and server
     return asyncio_loop, prompt_server, start_all
@@ -670,14 +828,20 @@ if __name__ == "__main__":
     logging.info("ComfyUI version: {}".format(comfyui_version.__version__))
     for package in ("comfy-aimdo", "comfy-kitchen"):
         try:
-            logging.info("{} version: {}".format(package, importlib.metadata.version(package)))
+            logging.info(
+                "{} version: {}".format(package, importlib.metadata.version(package))
+            )
         except:
             pass
 
     if sys.version_info.major == 3 and sys.version_info.minor < 10:
-        logging.warning("WARNING: You are using a python version older than 3.10, please upgrade to a newer one. 3.12 and above is recommended.")
+        logging.warning(
+            "WARNING: You are using a python version older than 3.10, please upgrade to a newer one. 3.12 and above is recommended."
+        )
     if sys.version_info.major == 3 and sys.version_info.minor == 10:
-        logging.warning("WARNING: Python 3.10 will be EOL on October 31 2026, please consider upgrading to a newer version.")
+        logging.warning(
+            "WARNING: Python 3.10 will be EOL on October 31 2026, please consider upgrading to a newer version."
+        )
 
     if args.disable_dynamic_vram:
         logging.warning(
